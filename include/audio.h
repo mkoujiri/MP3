@@ -26,6 +26,7 @@
 #include "fs.h"
 #include "pins.h"
 #include "fs_queue.h"
+#include "io.h"
 
 typedef struct AudioSetting {
     // TODO Remove these

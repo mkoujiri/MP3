@@ -20,7 +20,7 @@ void init_spi_lcd(void) {
     esp_lcd_panel_io_spi_config_t io_config = {
         .dc_gpio_num = PIN_DC,
         .cs_gpio_num = PIN_CS,
-        .pclk_hz = 60 * 1000 * 1000,
+        .pclk_hz = 40 * 1000 * 1000,
         .lcd_cmd_bits = 8,
         .lcd_param_bits = 8,
         .spi_mode = 0,
@@ -68,7 +68,7 @@ void init_lvgl(void) {
         .color_format = LV_COLOR_FORMAT_RGB565,
         .rotation = {
             .swap_xy = false,
-            .mirror_x = false,
+            .mirror_x = true, // FOR WOKWI
             .mirror_y = false,
         },
         .flags = {
@@ -85,6 +85,7 @@ void init_lvgl(void) {
 void update(lv_obj_t *scr) {
     update_footer_graphic(scr);
     update_fs_graphic(scr);
+    update_queue_graphic(scr);
 }
 
 void draw_gui(void) {
@@ -97,11 +98,15 @@ void draw_gui(void) {
         lv_obj_t *scr = lv_display_get_screen_active(disp);
         render_footer_graphic(scr);
         render_fs_graphic(scr);
+        render_queue_graphic(scr);
 
         lvgl_port_unlock();
     }
     xTaskCreatePinnedToCore(
         fs_task, "fs_task", 3072, NULL, 4, NULL, 0
+    );
+    xTaskCreatePinnedToCore(
+        queue_task, "queue_task", 3072, NULL, 4, NULL, 0
     );
     while(1) {
         if (lvgl_port_lock(0)) {
@@ -109,6 +114,6 @@ void draw_gui(void) {
             update(scr);
             lvgl_port_unlock();
         }
-        vTaskDelay(pdMS_TO_TICKS(30));
+        vTaskDelay(pdMS_TO_TICKS(100));
     }
 }

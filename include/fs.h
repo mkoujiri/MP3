@@ -18,6 +18,8 @@
 #include "util.h"
 #include "esp_timer.h"
 
+#define MOUNT_POINT "/music"
+
 typedef struct MetaData {
     char track_title[64];
     char track_artist[64];
@@ -29,6 +31,7 @@ typedef struct MetaData {
 
 typedef struct FS {
     char *path;
+    char *sub_path;
     size_t capacity;
     size_t len;
     struct FS **children;
@@ -47,7 +50,6 @@ typedef struct {
     char album[31];
 } mp3_meta_t;
 
-#define MOUNT_POINT "/music"
 void mount_sd_card(void);
 
 bool read_id3v2(const char *filepath, mp3_meta_t *meta);

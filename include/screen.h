@@ -16,23 +16,14 @@
 
 #include "footer.h"
 #include "fs_render.h"
-
-// #define PIN_DIN 38
-// #define PIN_CLK 39
-// #define PIN_CS  40
-// #define PIN_DC  41
-// #define PIN_RST 42
-// #define PIN_BL  21
+#include "queue_render.h"
 
 #define LCD_H_RES 240
 #define LCD_V_RES 320
-
-
 
 void init_spi_lcd(void);
 void init_lvgl(void);
 
 void draw_gui(void);
-
 
 #endif // SCREEN_H

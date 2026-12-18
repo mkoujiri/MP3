@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "author": "ESP32-S3 MP3 Player",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-s3-devkitc-1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": { "flashSize": "16" }
+    },
+    {
+      "type": "wokwi-microsd-card",
+      "id": "sd1",
+      "top": -160,
+      "left": -220,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-ili9341",
+      "id": "lcd1",
+      "top": -220,
+      "left": 240,
+      "rotate": 90,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_up",
+      "top": 40,
+      "left": -220,
+      "attrs": { "color": "blue", "label": "UP" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_down",
+      "top": 110,
+      "left": -220,
+      "attrs": { "color": "blue", "label": "DOWN" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_select",
+      "top": 180,
+      "left": -220,
+      "attrs": { "color": "green", "label": "SELECT" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_back",
+      "top": 250,
+      "left": -220,
+      "attrs": { "color": "red", "label": "BACK" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_queue",
+      "top": 320,
+      "left": -220,
+      "attrs": { "color": "yellow", "label": "QUEUE" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+
+    [ "esp:3V3.1", "sd1:VCC", "red", [ "h-40", "v-120" ] ],
+    [ "esp:GND.1", "sd1:GND", "black", [ "h-50", "v-110" ] ],
+    [ "esp:38", "sd1:CS", "orange", [ "h40", "v-140" ] ],
+    [ "esp:39", "sd1:DI", "blue", [ "h50", "v-130" ] ],
+    [ "esp:40", "sd1:SCK", "yellow", [ "h60", "v-120" ] ],
+    [ "esp:41", "sd1:DO", "green", [ "h70", "v-110" ] ],
+
+    [ "esp:3V3.2", "lcd1:VCC", "red", [ "h40", "v-150" ] ],
+    [ "esp:GND.2", "lcd1:GND", "black", [ "h50", "v-140" ] ],
+    [ "esp:10", "lcd1:CS", "orange", [ "h-30", "v-180" ] ],
+    [ "esp:11", "lcd1:MOSI", "blue", [ "h-40", "v-170" ] ],
+    [ "esp:12", "lcd1:SCK", "yellow", [ "h-50", "v-160" ] ],
+    [ "esp:13", "lcd1:RST", "white", [ "h-60", "v-150" ] ],
+    [ "esp:14", "lcd1:LED", "gold", [ "h-70", "v-140" ] ],
+    [ "esp:21", "lcd1:D/C", "purple", [ "h-80", "v-130" ] ],
+
+    [ "esp:15", "btn_up:1.r", "cyan", [ "h-30" ] ],
+    [ "esp:GND.3", "btn_up:2.r", "black", [ "h-40" ] ],
+
+    [ "esp:7", "btn_down:1.r", "cyan", [ "h-30" ] ],
+    [ "esp:GND.3", "btn_down:2.r", "black", [ "h-40" ] ],
+
+    [ "esp:16", "btn_select:1.r", "green", [ "h-30" ] ],
+    [ "esp:GND.3", "btn_select:2.r", "black", [ "h-40" ] ],
+
+    [ "esp:18", "btn_back:1.r", "red", [ "h-30" ] ],
+    [ "esp:GND.3", "btn_back:2.r", "black", [ "h-40" ] ],
+
+    [ "esp:1", "btn_queue:1.r", "yellow", [ "h-30" ] ],
+    [ "esp:GND.3", "btn_queue:2.r", "black", [ "h-40" ] ]
+  ],
+  "serialMonitor": {
+    "display": "terminal"
+  }
+}

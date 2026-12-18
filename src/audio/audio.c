@@ -456,53 +456,12 @@ static void audio_producer_task(void *arg) {
 
 static void volume_task(void *arg) {
     // Configure the GPIO as an input with internal pull-up enabled
-    const int GPIO_VOL_DOWN = 47;
-    const int GPIO_VOL_UP   = 17;
-    gpio_config_t io_conf = {
-        .pin_bit_mask = (1ULL << GPIO_VOL_DOWN),
-        .mode = GPIO_MODE_INPUT,
-        .pull_up_en = GPIO_PULLUP_ENABLE,
-        .pull_down_en = GPIO_PULLDOWN_DISABLE,
-        .intr_type = GPIO_INTR_DISABLE
-    };
-    gpio_config(&io_conf);
-    gpio_config_t io_conf_2 = {
-        .pin_bit_mask = (1ULL << GPIO_VOL_UP),
-        .mode = GPIO_MODE_INPUT,
-        .pull_up_en = GPIO_PULLUP_ENABLE,
-        .pull_down_en = GPIO_PULLDOWN_DISABLE,
-        .intr_type = GPIO_INTR_DISABLE
-    };
-    gpio_config(&io_conf_2);
-    int flag_down = false, flag_up = false;
-    int ticks = 0, ticks_2 = 0;
     while(1) {
-        int level = gpio_get_level(GPIO_VOL_DOWN);
-        if (level == 0) {
-            printf("button pressed\n");
-            if(flag_down == false || ticks > 5) {
-                audio_setting.volume_setting-=5;
-                audio_setting.volume_setting = MAX(0, audio_setting.volume_setting);
-            }
-            flag_down = true;
-            ticks++;
-        } else {
-            flag_down = false;
-            ticks = 0;
-        }
-        level = gpio_get_level(GPIO_VOL_UP);
-        if (level == 0) {
-            printf("button pressed\n");
-            if(flag_up == false || ticks_2 > 5) {
-                audio_setting.volume_setting+=5;
-                audio_setting.volume_setting = MIN(100, audio_setting.volume_setting);
-            }
-            flag_up = true;
-            ticks_2++;
-        } else {
-            flag_up = false;
-            ticks_2 = 0;
-        }
+        audio_setting.volume_setting -= io_volume() * 5;
+        audio_setting.volume_setting  = MAX(0, audio_setting.volume_setting);
+
+        audio_setting.volume_setting += io_volume() * 5;
+        audio_setting.volume_setting  = MIN(100, audio_setting.volume_setting);
 
         vTaskDelay(pdMS_TO_TICKS(50));
     }
@@ -517,35 +476,37 @@ void start_audio(void) {
     srand((unsigned int)time);
 
     init_queue();
-    set_queue(make_ordered_queue(fs->children[rand() % 20]));
+    printf("Huh\n");
+    set_queue(make_ordered_queue(fs->children[0]));
+    printf("Huh2\n");
     
-    vTaskDelay(pdMS_TO_TICKS(2000));
+    // vTaskDelay(pdMS_TO_TICKS(2000));
 
-    ESP_LOGI(TAG, "Initializing WM8960 over I2C...");
-    init_wm8960_i2c();
+    // ESP_LOGI(TAG, "Initializing WM8960 over I2C...");
+    // init_wm8960_i2c();
 
-    ESP_LOGI(TAG, "Initializing I2S TX peripheral with MCLK on GPIO 16...");
-    init_i2s_tx();
+    // ESP_LOGI(TAG, "Initializing I2S TX peripheral with MCLK on GPIO 16...");
+    // init_i2s_tx();
 
-    audio_ringbuf = xRingbufferCreateWithCaps(RINGBUF_SIZE, RINGBUF_TYPE_BYTEBUF, MALLOC_CAP_SPIRAM);
+    // audio_ringbuf = xRingbufferCreateWithCaps(RINGBUF_SIZE, RINGBUF_TYPE_BYTEBUF, MALLOC_CAP_SPIRAM);
 
 
-    configASSERT(audio_ringbuf != NULL);
+    // configASSERT(audio_ringbuf != NULL);
 
-    // init_fs();
+    // // init_fs();
 
-    // audio_setting.current_album = 0 + (rand() % (fs->len));
-    printf("Current album %d, %s\n",audio_setting.current_album, fs->children[audio_setting.current_album]->path);
+    // // audio_setting.current_album = 0 + (rand() % (fs->len));
+    // printf("Current album %d, %s\n",audio_setting.current_album, fs->children[audio_setting.current_album]->path);
 
-    ESP_LOGI(TAG, "Starting audio tasks...");
-    xTaskCreatePinnedToCore(
-        i2s_playback_task, "i2s_playback", 4096, NULL, configMAX_PRIORITIES - 2, NULL, 1
-    );
-    xTaskCreatePinnedToCore(
-        audio_producer_task, "audio_producer", 8192, NULL, 6, NULL, 0
-    );
-    xTaskCreatePinnedToCore(
-        volume_task, "volume_task", 3072, NULL, 4, NULL, 0
-    );
+    // ESP_LOGI(TAG, "Starting audio tasks...");
+    // xTaskCreatePinnedToCore(
+    //     i2s_playback_task, "i2s_playback", 4096, NULL, configMAX_PRIORITIES - 2, NULL, 1
+    // );
+    // xTaskCreatePinnedToCore(
+    //     audio_producer_task, "audio_producer", 8192, NULL, 6, NULL, 0
+    // );
+    // xTaskCreatePinnedToCore(
+    //     volume_task, "volume_task", 3072, NULL, 4, NULL, 0
+    // );
     printf("MAIN THREAD\n");
 }

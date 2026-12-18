@@ -5,6 +5,8 @@
 #include "fs.h"
 #include "footer.h"
 #include "fs_queue.h"
+#include "screen.h"
+#include "io.h"
 
 #define FS_RENDER_TEXT_HEIGHT 15
 

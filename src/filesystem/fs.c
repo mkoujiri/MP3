@@ -408,8 +408,7 @@ struct FS *read_fs(struct FS *node, const char *path) {
 
 
 void _fs_add_child(struct FS *fs, struct FS *child) {
-    if(child->len == 0 && child->meta_data) {
-        // printf("Track number being inserted for path %s %d\n", child->path, child->meta_data->track_num);
+    if(child->len == 0 && child->meta_data != nullptr && strlen(child->meta_data->track_title) != 0) {
         fs->children[child->meta_data->track_num-1] = child;
     } else {
         fs->children[fs->len] = child;
@@ -422,8 +421,23 @@ void _fs_add_child(struct FS *fs, struct FS *child) {
 
 struct FS *fs_new(char *path, struct FS* parent, size_t capacity, struct MetaData *meta_data) {
     struct FS *new_fs = heap_caps_malloc(sizeof(struct FS), MALLOC_CAP_SPIRAM);
+    if(new_fs == NULL) {
+        printf("MAJOR ERROR\n");
+    }
     new_fs->path = heap_caps_malloc(strlen(path)+1, MALLOC_CAP_SPIRAM);
+    if(new_fs->path == NULL) {
+        printf("MAJOR ERROR\n");
+    }
     strcpy(new_fs->path, path);
+    char *walker = path;
+    char *last_slash = nullptr;
+    while(*walker != '\0') {
+        if(*walker == '/') last_slash = walker;
+        walker++;
+    }
+    size_t sub_path_n = (walker - last_slash) + 1;
+    new_fs->sub_path = (char *)heap_caps_malloc(sub_path_n * sizeof(char), MALLOC_CAP_SPIRAM);
+    strcpy(new_fs->sub_path, last_slash+1);
     new_fs->parent = parent;
     new_fs->len = 0;
     new_fs->capacity = capacity;
@@ -498,7 +512,7 @@ void init_fs(void) {
     ESP_LOGI(TAG, "Reading file system\n");
     int time = esp_timer_get_time();
     fs = read_fs(nullptr, MOUNT_POINT);
-    ESP_LOGI(TAG, "Done reading fiel system, took %d\n", esp_timer_get_time() - time);
+    ESP_LOGI(TAG, "Done reading file system, took %d\n", esp_timer_get_time() - time);
     ESP_LOGI(TAG, "Free Internal RAM: %u bytes | Free PSRAM: %u bytes",
          heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
          heap_caps_get_free_size(MALLOC_CAP_SPIRAM));

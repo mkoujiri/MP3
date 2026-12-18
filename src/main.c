@@ -8,6 +8,7 @@ void app_main(void) {
     int MODE = 1;
 
     init_fs();
+    init_io();
     if(MODE == 0) {
         // wifi_init_sta();
         // update_library();

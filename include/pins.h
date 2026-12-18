@@ -20,6 +20,7 @@
 #define PIN_SCLK     GPIO_NUM_40 // FSPICLK
 #define PIN_MISO      GPIO_NUM_41 // FSPIQ
 
+// display
 #define PIN_CS      GPIO_NUM_10 // FSPICS0
 #define PIN_DIN     GPIO_NUM_11 // FSPID
 #define PIN_CLK     GPIO_NUM_12 // FSPICLK
@@ -32,6 +33,11 @@
 #define PIN_SELECT      16
 #define PIN_BACK        18
 
+#define PIN_QUEUE       1
 
+#define PIN_VOL_DOWN 47
+#define PIN_VOL_UP   17
+
+#include "driver/gpio.h"
 
 #endif // PINS_H

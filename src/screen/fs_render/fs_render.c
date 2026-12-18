@@ -58,10 +58,10 @@ void render_fs_graphic(lv_obj_t *scr) {
     // fs_graphic.rendered_fs = fs;
     for(size_t i = 0; i < fs_graphic.rendered_fs->len; i++) {
         lv_obj_t *dir_label = lv_label_create(fs_graphic.fs_bg);
-        if(fs_graphic.rendered_fs->children[i]->meta_data != nullptr) {
+        if(fs_graphic.rendered_fs->children[i]->meta_data != nullptr && strlen(fs_graphic.rendered_fs->children[i]->meta_data->track_title) != 0) {
             lv_label_set_text(dir_label, fs_graphic.rendered_fs->children[i]->meta_data->track_title);
         } else {
-            lv_label_set_text(dir_label, fs_graphic.rendered_fs->children[i]->path);
+            lv_label_set_text(dir_label, fs_graphic.rendered_fs->children[i]->sub_path);
         }
         lv_obj_set_pos(dir_label, 0,(fs_graphic.count)*FS_RENDER_TEXT_HEIGHT);
         lv_obj_add_style(dir_label, &style, LV_PART_MAIN);
@@ -119,6 +119,8 @@ void _update_pop_up(lv_obj_t *scr) {
         lv_obj_set_pos(fs_graphic.pop_up_labels[2], 0, 0+FS_RENDER_TEXT_HEIGHT);
         lv_obj_set_pos(fs_graphic.pop_up_labels[3], 0, 0+FS_RENDER_TEXT_HEIGHT*2);
         // lv_obj_t *play_text = lv_label_create(fs_graphic.dir_label[fs_graphic.highlighted_entry])
+        // update second label to be correct
+        lv_label_set_text(fs_graphic.pop_up_labels[2], fs_graphic.highlighted_entry == 0 ? "SHUFFLE" : "PLAY NEXT");
         pop_up_rendered = true;
     }
     if (!fs_graphic.pop_up && pop_up_rendered) {
@@ -189,7 +191,7 @@ void update_fs_graphic(lv_obj_t *scr) {
 }
 
 static void _select() {
-    if(fs_graphic.rendered_fs->children[fs_graphic.highlighted_entry]->len != 0) {
+    if(fs_graphic.rendered_fs->children[0]->len != 0) {
         fs_graphic.rendered_fs = fs_graphic.rendered_fs->children[fs_graphic.highlighted_entry];
         fs_graphic.re_render = true;
         fs_graphic.highlighted_entry = 0;
@@ -210,16 +212,18 @@ static void _select() {
                     set_queue(make_shuffled_queue(fs_graphic.rendered_fs));
                     // shuffle
                 } else if(fs_graphic.highlighted_pop_up == 2) {
-                    // queue
+                    push_queue(make_ordered_queue(fs_graphic.rendered_fs));
                 }
             } else {
                 if(fs_graphic.highlighted_pop_up == 0) {
                     // play
                     set_queue_head(make_ordered_queue(fs_graphic.rendered_fs->children[fs_graphic.highlighted_entry-1]));
                 } else if(fs_graphic.highlighted_pop_up == 1) {
-                    // shuffle
+                    // play next
+                    push_queue_head(make_ordered_queue(fs_graphic.rendered_fs->children[fs_graphic.highlighted_entry-1]));
                 } else if(fs_graphic.highlighted_pop_up == 2) {
                     // queue
+                    push_queue(make_ordered_queue(fs_graphic.rendered_fs->children[fs_graphic.highlighted_entry-1]));
                 }
             }
         }
@@ -239,88 +243,21 @@ static void _back() {
 }
 
 void fs_task(void *arg) {
-    // Configure the GPIO as an input with internal pull-up enabled
-    gpio_config_t io_conf = {
-        .pin_bit_mask = (1ULL << PIN_SCROLL_DOWN),
-        .mode = GPIO_MODE_INPUT,
-        .pull_up_en = GPIO_PULLUP_ENABLE,
-        .pull_down_en = GPIO_PULLDOWN_DISABLE,
-        .intr_type = GPIO_INTR_DISABLE
-    };
-    gpio_config(&io_conf);
-    gpio_config_t io_conf_2 = {
-        .pin_bit_mask = (1ULL << PIN_SCROLL_UP),
-        .mode = GPIO_MODE_INPUT,
-        .pull_up_en = GPIO_PULLUP_ENABLE,
-        .pull_down_en = GPIO_PULLDOWN_DISABLE,
-        .intr_type = GPIO_INTR_DISABLE
-    };
-    gpio_config(&io_conf_2);
-    gpio_config_t io_conf_3 = {
-        .pin_bit_mask = (1ULL << PIN_SELECT),
-        .mode = GPIO_MODE_INPUT,
-        .pull_up_en = GPIO_PULLUP_ENABLE,
-        .pull_down_en = GPIO_PULLDOWN_DISABLE,
-        .intr_type = GPIO_INTR_DISABLE
-    };
-    gpio_config(&io_conf_3);
-    gpio_config_t io_conf_4 = {
-        .pin_bit_mask = (1ULL << PIN_BACK),
-        .mode = GPIO_MODE_INPUT,
-        .pull_up_en = GPIO_PULLUP_ENABLE,
-        .pull_down_en = GPIO_PULLDOWN_DISABLE,
-        .intr_type = GPIO_INTR_DISABLE
-    };
-    gpio_config(&io_conf_4);
-
-    int flag_down = false, flag_up = false, flag_select = false, flag_back = false;
-    int ticks = 0, ticks_2 = 0;
     while(1) {
-        int level = gpio_get_level(PIN_SCROLL_DOWN);
-        if (level == 0) {
-            if (flag_down == false || ticks > 5) {
-                if (fs_graphic.pop_up) {
-                    if (fs_graphic.highlighted_pop_up > 0) { fs_graphic.highlighted_pop_up--; }
-                } else {
-                    if (fs_graphic.highlighted_entry > 0) { fs_graphic.highlighted_entry--; }
-                    if (fs_graphic.highlighted_entry < fs_graphic.current_scroll + 6 && fs_graphic.current_scroll > 0) { fs_graphic.current_scroll--; }
-                }
+        if(current_state == DEFAULT) {
+            if (fs_graphic.pop_up) {
+                fs_graphic.highlighted_pop_up += io_scroll(); 
+                // clamp
+                fs_graphic.highlighted_pop_up = MAX(MIN(fs_graphic.highlighted_pop_up, 3), 0);
+            } else {
+                fs_graphic.highlighted_entry += io_scroll(); 
+                fs_graphic.highlighted_entry = MIN(MAX(fs_graphic.highlighted_entry, 0), fs_graphic.rendered_fs->len);
+                if (fs_graphic.highlighted_entry < fs_graphic.current_scroll + 6 && fs_graphic.current_scroll > 0) { fs_graphic.current_scroll--; }
             }
-            flag_down = true;
-            ticks++;
-        } else {
-            flag_down = false;
-            ticks = 0;
-        }
-        level = gpio_get_level(PIN_SCROLL_UP);
-        if (level == 0) {
-            if(flag_up == false || ticks_2 > 5) {
-                if (fs_graphic.pop_up) {
-                    if (fs_graphic.highlighted_pop_up < 3) { fs_graphic.highlighted_pop_up++; }
-                } else {
-                    if (fs_graphic.highlighted_entry < fs_graphic.rendered_fs->len - 1) { fs_graphic.highlighted_entry++; }
-                    if(fs_graphic.highlighted_entry > fs_graphic.current_scroll + 8) { fs_graphic.current_scroll++; }
-                }
-            }
-            flag_up = true;
-            ticks_2++;
-        } else {
-            flag_up = false;
-            ticks_2 = 0;
-        }
-        level = gpio_get_level(PIN_SELECT);
-        if (level == 0) {
-            if(flag_select == false) _select();
-            flag_select = true;
-        } else {
-            flag_select = false;
-        }
-        level = gpio_get_level(PIN_BACK);
-        if (level == 0) {
-            if(flag_back == false) _back();
-            flag_back = true;
-        } else {
-            flag_back = false;
+
+            if(io_select()) _select();
+            if(!fs_graphic.pop_up && io_back()) _back();
+            else if(fs_graphic.pop_up && io_back()) fs_graphic.pop_up = !fs_graphic.pop_up;
         }
 
 
